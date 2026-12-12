@@ -16,6 +16,12 @@ When a video is music, the extension covers the picture with the video's thumbna
 
 Click the ♪ button in the player controls to switch it on or off for the current video. Turning it off brings the picture and normal quality back. Ads aren't covered.
 
+### Auto-mix
+
+When a music video is detected, the extension switches it into that song's YouTube Mix (the "radio" playlist of similar songs). It does this without reloading the page and keeps your current position. It won't do it if you're already in a playlist or Mix, and it only does it once per video, so leaving the Mix stays left.
+
+Right-click the ♪ button to turn auto-mix on or off. The setting is remembered.
+
 YouTube still sends a tiny video stream alongside the audio, because it has no audio-only option in the regular player.
 
 ## Install

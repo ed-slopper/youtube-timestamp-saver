@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YouTube Timestamp Saver",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Keeps the YouTube timestamp in the URL so restored tabs resume where you left off, and plays music videos audio-only with the thumbnail.",
   "content_scripts": [
     {

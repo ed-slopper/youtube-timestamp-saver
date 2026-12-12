@@ -85,10 +85,7 @@
 
     document.documentElement.classList.toggle('yts-music-on', !!(on && p));
     const btn = document.getElementById(BUTTON_ID);
-    if (btn) {
-      btn.classList.toggle('yts-on', !!on);
-      btn.title = on ? 'Music mode on: click to show video' : 'Music mode off: click for audio-only';
-    }
+    if (btn) btn.classList.toggle('yts-on', !!on);
   }
 
   function ensureButton() {
@@ -105,16 +102,73 @@
       overrides.set(id, activeFor !== id);
       evaluate();
     });
+    // Right-click toggles auto-mix
+    btn.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      localStorage.setItem(AUTO_MIX_KEY, autoMixOn() ? 'off' : 'on');
+      updateTitle();
+    });
     controls.prepend(btn);
+    updateTitle();
+  }
+
+  function updateTitle() {
+    const btn = document.getElementById(BUTTON_ID);
+    if (!btn) return;
+    const mode = activeFor ? 'Music mode on: click to show video' : 'Music mode off: click for audio-only';
+    btn.title = `${mode}\nAuto-mix ${autoMixOn() ? 'on' : 'off'}: right-click to toggle`;
+  }
+
+  // ---- Auto-mix: turn a detected music video into its YouTube Mix (radio) ----
+
+  const AUTO_MIX_KEY = 'yts-auto-mix';
+  const mixedIds = new Set(); // only once per video, so leaving the mix sticks
+  const autoMixOn = () => localStorage.getItem(AUTO_MIX_KEY) !== 'off';
+
+  // Parses t=90, t=90s or t=1m30s from the URL into seconds
+  function urlStartTime() {
+    const raw = new URLSearchParams(location.search).get('t') || '';
+    const m = raw.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+    return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
+  }
+
+  function startMix(id) {
+    if (!autoMixOn() || mixedIds.has(id)) return;
+    if (new URLSearchParams(location.search).has('list')) return; // already in a playlist or mix
+    const p = getPlayer();
+    if (!p || p.classList.contains('ad-showing') || p.classList.contains('ad-interrupting')) return;
+
+    mixedIds.add(id);
+    // Keep the position: the player may not have seeked to the URL's t= yet, so use whichever is later
+    const video = p.querySelector('video');
+    const t = Math.max(video ? Math.floor(video.currentTime) : 0, urlStartTime());
+    const url = `/watch?v=${id}&list=RD${id}&start_radio=1` + (t > 1 ? `&t=${t}s` : '');
+
+    // In-page navigation (no reload), same as clicking a link on YouTube
+    const app = document.querySelector('ytd-app');
+    if (app && typeof app.fire === 'function') {
+      app.fire('yt-navigate', {
+        endpoint: {
+          commandMetadata: { webCommandMetadata: { url, webPageType: 'WEB_PAGE_TYPE_WATCH', rootVe: 3832 } },
+          watchEndpoint: { videoId: id, playlistId: 'RD' + id, startTimeSeconds: t },
+        },
+      });
+    } else {
+      location.assign(url);
+    }
   }
 
   function evaluate() {
     const id = currentId();
     if (!id) { apply(false, null); return; }
     ensureButton();
-    const on = overrides.has(id) ? overrides.get(id) : detectMusic(id);
+    const detected = detectMusic(id);
+    const on = overrides.has(id) ? overrides.get(id) : detected;
     if (on === null) return; // wait until the player has this video
     apply(on, id);
+    updateTitle();
+    if (detected) startMix(id);
   }
 
   setInterval(evaluate, CHECK_EVERY_MS);
