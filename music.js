@@ -123,8 +123,25 @@
   // ---- Auto-mix: turn a detected music video into its YouTube Mix (radio) ----
 
   const AUTO_MIX_KEY = 'yts-auto-mix';
-  const mixedIds = new Set(); // only once per video, so leaving the mix sticks
+  const MAX_MIX_TRIES = 2;
+  const mixTries = new Map(); // videoId -> attempts; stops after success so leaving the mix sticks
+  const mixedIds = new Set(); // videos whose mix succeeded, or that ran out of tries
   const autoMixOn = () => localStorage.getItem(AUTO_MIX_KEY) !== 'off';
+
+  // Switching while YouTube is still loading the clicked video races its own navigation:
+  // its late response wipes or doubles the mix queue. So wait until the page has settled.
+  let navigating = false;
+  document.addEventListener('yt-navigate-start', () => { navigating = true; });
+  document.addEventListener('yt-page-data-updated', () => { navigating = false; setTimeout(evaluate, 300); });
+  // Fallback in case page-data-updated never fires for some page type
+  document.addEventListener('yt-navigate-finish', () => { setTimeout(() => { navigating = false; }, 3000); });
+
+  function pageSettled(id, p) {
+    if (navigating) return false;
+    if (!document.querySelector(`ytd-watch-flexy[video-id="${id}"]`)) return false;
+    const video = p.querySelector('video');
+    return !!video && !video.paused && video.currentTime >= 1; // the song is actually playing
+  }
 
   // Parses t=90, t=90s or t=1m30s from the URL into seconds
   function urlStartTime() {
@@ -138,8 +155,19 @@
     if (new URLSearchParams(location.search).has('list')) return; // already in a playlist or mix
     const p = getPlayer();
     if (!p || p.classList.contains('ad-showing') || p.classList.contains('ad-interrupting')) return;
+    if (!pageSettled(id, p)) return;
 
+    const tries = (mixTries.get(id) || 0) + 1;
+    mixTries.set(id, tries);
     mixedIds.add(id);
+    // Check it worked; if YouTube dropped the mix, allow another try
+    setTimeout(() => {
+      if (currentId() !== id) return;
+      const pl = typeof p.getPlaylistId === 'function' ? p.getPlaylistId() : null;
+      if (pl !== 'RD' + id && !new URLSearchParams(location.search).has('list') && tries < MAX_MIX_TRIES) {
+        mixedIds.delete(id);
+      }
+    }, 6000);
     // Keep the position: the player may not have seeked to the URL's t= yet, so use whichever is later
     const video = p.querySelector('video');
     const t = Math.max(video ? Math.floor(video.currentTime) : 0, urlStartTime());
