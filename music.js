@@ -36,12 +36,38 @@
     return false;
   }
 
+  // YouTube saves the last quality set as the default for every future video.
+  // Music mode's 144p must not end up there, so the saved value is put back after each change.
+  const QUALITY_KEY = 'yt-player-quality';
+  const QUALITY_LABELS = { 144: 'tiny', 240: 'small', 360: 'medium', 480: 'large', 720: 'hd720', 1080: 'hd1080', 1440: 'hd1440', 2160: 'hd2160', 4320: 'highres' };
+
+  function savedQualityLabel(raw) {
+    try { return QUALITY_LABELS[JSON.parse(JSON.parse(raw).data).quality] || 'auto'; } catch (e) { return 'auto'; }
+  }
+
+  // One-time cleanup: version 1.2.0 and earlier left the saved default stuck at 144p
+  if (!localStorage.getItem('yts-quality-cleanup')) {
+    if (savedQualityLabel(localStorage.getItem(QUALITY_KEY)) === 'tiny') localStorage.removeItem(QUALITY_KEY);
+    localStorage.setItem('yts-quality-cleanup', '1');
+  }
+
   function setLowQuality(p, low) {
-    const q = low ? 'tiny' : 'auto';
+    const saved = localStorage.getItem(QUALITY_KEY);
+    // Going back to normal uses your own saved quality, or auto if there isn't one
+    const q = low ? 'tiny' : savedQualityLabel(saved);
     try {
       if (typeof p.setPlaybackQualityRange === 'function') p.setPlaybackQualityRange(q, q);
       if (typeof p.setPlaybackQuality === 'function') p.setPlaybackQuality(q);
     } catch (e) { /* player API changed; overlay still works */ }
+
+    // YouTube may write the setting a moment later, so restore it a few times
+    const restore = () => {
+      if (saved === null) localStorage.removeItem(QUALITY_KEY);
+      else if (localStorage.getItem(QUALITY_KEY) !== saved) localStorage.setItem(QUALITY_KEY, saved);
+    };
+    restore();
+    setTimeout(restore, 500);
+    setTimeout(restore, 2000);
   }
 
   function setThumbnail(el, id) {
