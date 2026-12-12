@@ -10,6 +10,14 @@ While a video plays, the extension updates the address bar with the current time
 - The timestamp is left off for the first 5 seconds and removed in the last 15 seconds, so a finished video starts over.
 - Other URL parameters, like playlists, are kept.
 
+## Music mode
+
+When a video is music, the extension covers the picture with the video's thumbnail and drops the video stream to 144p, so you're basically just using the audio. A video counts as music when YouTube lists its category as Music, it's an official music video or art track, it comes from an auto-generated "Artist - Topic" channel, or its description has a song card.
+
+Click the ♪ button in the player controls to switch it on or off for the current video. Turning it off brings the picture and normal quality back. Ads aren't covered.
+
+YouTube still sends a tiny video stream alongside the audio, because it has no audio-only option in the regular player.
+
 ## Install
 
 1. Download or clone this repo.

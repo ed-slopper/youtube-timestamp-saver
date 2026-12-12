@@ -1,0 +1,23 @@
+/* Thumbnail cover for music mode. Sits above the video, below captions and controls. */
+#yts-music-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: #000 center / contain no-repeat;
+  pointer-events: none; /* clicks still play/pause */
+}
+
+/* Let ads show normally */
+#movie_player.ad-showing #yts-music-overlay { display: none; }
+
+/* Hide the ambient-mode glow around the player, which would still show the video's colors */
+html.yts-music-on #cinematics { display: none !important; }
+
+#yts-music-button {
+  font-size: 22px;
+  line-height: 1;
+  text-align: center;
+  vertical-align: top;
+  opacity: 0.5;
+}
+#yts-music-button.yts-on { opacity: 1; }
