@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Timestamp Saver",
+  "version": "1.0.0",
+  "description": "Keeps the current YouTube video's timestamp in the URL (&t=123s) so a restored tab resumes where you left off.",
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ]
+}
